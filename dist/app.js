@@ -3,36 +3,42 @@ const date = document.querySelector('#date');
 const time = document.querySelector('#time');
 const status = document.querySelector('#status');
 let confirmed;
+const pageUrl = new URL(window.location.href);
+const returned = pageUrl.searchParams.get('enviado') === '1';
+pageUrl.search = '';
+pageUrl.hash = '';
+form.elements._url.value = pageUrl.href;
+form.elements._next.value = pageUrl.href + '?enviado=1#agendar';
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Asuncion', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 date.min = today();
 function selectedDate() { return new Date(`${date.value}T${time.value}:00-03:00`); }
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  date.min = today();
-  if (!form.reportValidity()) return;
-  if (selectedDate() <= new Date()) { status.textContent = 'Elegí una fecha y hora que todavía no hayan pasado.'; return; }
-  if (form.elements._honey.value) return;
-  const button = form.querySelector('button');
-  button.disabled = true;
-  status.textContent = 'Enviando tu respuesta…';
-  const selection = { date: date.value, time: time.value, note: document.querySelector('#note').value.trim() };
+if (returned) {
   try {
-    const response = await fetch('https://formsubmit.co/ajax/celso.abente16@gmail.com', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ _subject: 'Nati eligió fecha para cenar tteokbokki', _template: 'table', Nombre: 'Nati', Fecha: selection.date, Hora: selection.time + ' (Paraguay, America/Asuncion)', Lugar: 'Koreko Express, Luque', Plan: 'Cena de tteokbokki', Nota: selection.note || 'Sin nota', _honey: '' }),
-      signal: AbortSignal.timeout(20000)
-    });
-    const result = await response.json();
-    if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Envío no confirmado');
-    confirmed = selection;
-    document.querySelector('#chosen').textContent = new Intl.DateTimeFormat('es-PY', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Asuncion' }).format(selectedDate()) + ' · Koreko Express, Luque';
-    form.hidden = true;
-    document.querySelector('#success').hidden = false;
-    status.textContent = '';
-  } catch {
-    status.textContent = 'No pudimos confirmar el envío. Tus datos siguen acá: revisá tu conexión e intentá de nuevo.';
-  } finally { button.disabled = false; }
+    const saved = JSON.parse(sessionStorage.getItem('nati-dinner-selection'));
+    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved.date) && /^\d{2}:\d{2}$/.test(saved.time)) {
+      date.value = saved.date;
+      time.value = saved.time;
+      document.querySelector('#note').value = saved.note || '';
+      if (Number.isFinite(selectedDate().getTime())) confirmed = saved;
+    }
+  } catch {}
+  document.querySelector('#chosen').textContent = confirmed ? new Intl.DateTimeFormat('es-PY', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Asuncion' }).format(selectedDate()) + ' · Koreko Express, Luque' : 'Koreko Express, Luque';
+  form.hidden = true;
+  document.querySelector('#success').hidden = false;
+  document.querySelector('#calendar').hidden = !confirmed;
+  history.replaceState(null, '', pageUrl.pathname + '#agendar');
+}
+form.addEventListener('submit', (event) => {
+  date.min = today();
+  if (!form.reportValidity()) { event.preventDefault(); return; }
+  if (selectedDate() <= new Date()) { event.preventDefault(); status.textContent = 'Elegí una fecha y hora que todavía no hayan pasado.'; return; }
+  if (form.elements._honey.value) { event.preventDefault(); return; }
+  const selection = { date: date.value, time: time.value, note: document.querySelector('#note').value.trim() };
+  try { sessionStorage.setItem('nati-dinner-selection', JSON.stringify(selection)); } catch {}
+  status.textContent = 'Abriendo la verificación del envío…';
+  // Native POST allows the provider's CAPTCHA and activation flow without cross-origin fetch.
 });
+window.addEventListener('pageshow', () => { status.textContent = ''; });
 document.querySelector('#edit').addEventListener('click', () => { form.hidden = false; document.querySelector('#success').hidden = true; date.focus(); });
 document.querySelector('#calendar').addEventListener('click', () => {
   if (!confirmed) return;

@@ -38,7 +38,7 @@ El formulario usa [FormSubmit](https://formsubmit.co/) y envía las respuestas a
 2. Revisar la bandeja de entrada y spam de Celso; FormSubmit solicita activar el formulario la primera vez.
 3. Confirmar la activación y volver a probar antes de compartir la invitación.
 
-El mensaje de éxito indica que FormSubmit aceptó la solicitud, no que el correo llegó a la bandeja de entrada. Sin activación no se garantiza la entrega. El formulario comunica errores de red y conserva los datos para reintentar. El correo del destinatario es visible en el código del sitio estático. No se guardan respuestas en el repositorio.
+El formulario hace un POST directo a FormSubmit, donde se completa la verificación antispam. El servicio redirige de vuelta a la invitación al finalizar. La fecha y hora se conservan en sessionStorage para descargar el calendario al regresar. El mensaje de regreso no verifica la entrega en la bandeja de entrada. Sin activación no se garantiza la entrega. El correo del destinatario es visible en el código del sitio estático. No se guardan respuestas en el repositorio.
 
 ## Personalización
 
