@@ -35,8 +35,8 @@ form.addEventListener('submit', (event) => {
   if (form.elements._honey.value) { event.preventDefault(); return; }
   const selection = { date: date.value, time: time.value, note: document.querySelector('#note').value.trim() };
   try { sessionStorage.setItem('nati-dinner-selection', JSON.stringify(selection)); } catch {}
-  status.textContent = 'Abriendo la verificación del envío…';
-  // Native POST allows the provider's CAPTCHA and activation flow without cross-origin fetch.
+  status.textContent = 'Enviando tu respuesta…';
+  // Native POST avoids cross-origin fetch; the hidden honeypot filters automated submissions.
 });
 window.addEventListener('pageshow', () => { status.textContent = ''; });
 document.querySelector('#edit').addEventListener('click', () => { form.hidden = false; document.querySelector('#success').hidden = true; date.focus(); });
